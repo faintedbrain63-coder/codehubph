@@ -6,6 +6,7 @@ app_name = "core"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("ads.txt", views.ads_txt, name="ads_txt"),
     path("portfolio/", views.portfolio_list, name="portfolio_list"),
     path("portfolio/images/<int:pk>/", views.portfolio_image, name="portfolio_image"),
     path("portfolio/<slug:slug>/", views.portfolio_detail, name="portfolio_detail"),

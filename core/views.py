@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.core.cache import cache
 from django.db.models import Avg, Count, Q
 from django.core.paginator import Paginator
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -122,6 +122,13 @@ def _landing_context(request, contact_form=None):
         "faqs": _payment_faqs() + FAQS,
         "contact_form": contact_form if contact_form is not None else ContactForm(),
     }
+
+
+def ads_txt(request):
+    return HttpResponse(
+        "google.com, pub-9899607523942636, DIRECT, f08c47fec0942fa0\n",
+        content_type="text/plain",
+    )
 
 
 def home(request):
