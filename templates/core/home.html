@@ -4,6 +4,7 @@
 {% block body_class %}landing{% endblock %}
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'css/landing.css' %}">
+  <link rel="stylesheet" href="{% static 'css/tools.css' %}">
   <script>
     document.documentElement.classList.add("lp-js");
     setTimeout(function () { if (!window.__lpReady) document.documentElement.classList.remove("lp-js"); }, 2500);
@@ -152,6 +153,10 @@
 {% endif %}
 {% include "partials/_developer_portfolio.html" %}
 {% include "partials/_landing_portfolio.html" %}
+
+<section class="section lp-section" aria-labelledby="home-tools-title">
+  <div class="container"><div class="lp-tools-promo" data-reveal><div><span class="tools-eyebrow">FREE ONLINE TOOLS</span><h2 id="home-tools-title">A shortcut for your everyday tasks.</h2><p>Convert PDF to Word, edit PDFs, calculate, resize images and more. Free to use, with no account needed.</p></div><a class="btn btn-primary" href="{% url 'core:tools' %}">Explore free tools <i class="bi bi-arrow-up-right ms-2" aria-hidden="true"></i></a></div></div>
+</section>
 
 <section class="section lp-section" id="faq" aria-labelledby="faq-title">
   <div class="container"><div class="lp-section-head" data-reveal><span class="lp-section-index"><b>05</b>Questions</span><h2 id="faq-title" class="lp-h2">Before you start</h2></div>

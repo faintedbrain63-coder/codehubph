@@ -8,6 +8,7 @@ Bootstrap 5.3 + vanilla JavaScript, PostgreSQL only.
 | Area | URL |
 | --- | --- |
 | Public website | `/`, `/services/`, `/projects/request/` |
+| Free online tools (no account required) | `/tools/`, `/tools/<tool-slug>/` |
 | Customer account | `/account/` (project requests, quotes, payments, deliveries, settings) |
 | Admin portal (staff only) | `/manage/` |
 | Django admin (superusers) | `/admin/` |
@@ -22,7 +23,7 @@ orders/                historical Order/OrderItem records, invoices, secure paid
 capstone/              project services, custom briefs, quote/payment workflow, messages, private deliveries
 payments/              Payment model, provider adapters, checkout, PayPal Orders API, webhooks
 dashboard/             /manage/ admin portal (project services, requests, payments, customers, settings)
-core/                  home/contact/legal pages, private storage, validators, emails, seed_demo command
+core/                  home/contact/legal pages, public tools, private storage, validators, emails, seed_demo command
 templates/  static/    Bootstrap templates, app.css, app.js, checkout.js, dashboard.js
 ```
 
@@ -45,6 +46,43 @@ templates/  static/    Bootstrap templates, app.css, app.js, checkout.js, dashbo
 
 Deploy this change with `python manage.py migrate`. The new request fields and nullable service reference preserve
 existing project records; the default-tagline migration preserves other custom taglines.
+
+## Free online tools
+
+The landing page, public navigation and footer link to `/tools/`. The directory has search and category filters,
+with a dedicated workspace for each of these 14 tools:
+
+| Category | Tools |
+| --- | --- |
+| PDF & documents | PDF to Word, PDF editor, Merge PDF, Extract PDF pages, PDF to text, Images to PDF |
+| Everyday | Calculator, Unit converter, Password generator |
+| Text & developer | Word counter, JSON formatter, Base64 encoder/decoder, URL encoder/decoder |
+| Images | Image converter & resizer (JPG, PNG, WebP) |
+
+PDF tools use the existing `pypdf`, `python-docx` and Pillow dependencies. They accept up to 20 MB total,
+10 input files and 100 PDF pages per request. Images-to-PDF accepts up to 20 million pixels in total.
+Uploads are processed for the current response without creating database records or saving files to media storage;
+Django may temporarily spool larger uploads to its upload directory and removes them when the request closes.
+Document processing is limited to 30 requests per client IP per 10 minutes using Django's configured cache.
+The default local-memory cache enforces that limit per worker; use a shared cache for a deployment-wide limit.
+
+PDF-to-Word produces a real `.docx` with editable extracted text and page breaks. It does not reproduce exact
+layout, images or tables, and there is no OCR for scanned documents. The PDF editor adds Latin-character text
+overlays, selects/reorders/removes pages and rotates output pages. It does not replace existing text or redact
+content. Password-protected, damaged and oversized PDFs return actionable errors. PDF forms also work without
+JavaScript; with JavaScript they support drag-and-drop, file reordering, download links and retryable errors.
+
+The other eight tools run locally in the browser without uploading user input. The calculator parses arithmetic
+without executing JavaScript. Password generation uses cryptographic randomness and includes every selected
+character group. Image conversion supports resizing, aspect-ratio locking, quality controls and transparency.
+These tools need no additional dependencies, database migrations, paid APIs or API keys.
+
+Focused verification (use your normal local database credentials):
+
+```sh
+DEBUG=True python manage.py test core.test_tools core.tests.LandingPageTests --keepdb
+node --test tests/tools.test.cjs
+```
 
 ## Portfolio projects and customer feedback
 

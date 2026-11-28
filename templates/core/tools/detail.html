@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{{ tool.name }} — Free online tool · {% endblock %}
+{% block meta_description %}{{ tool.description }} Free to use, no account required.{% endblock %}
+{% block body_class %}tools-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tools.css' %}">{% endblock %}
+{% block content %}
+<div class="container tools-workspace" data-tool="{{ tool.slug }}">
+  <nav aria-label="Breadcrumb" class="tools-breadcrumb"><a href="{% url 'core:home' %}">Home</a><i class="bi bi-chevron-right" aria-hidden="true"></i><a href="{% url 'core:tools' %}">Free tools</a><i class="bi bi-chevron-right" aria-hidden="true"></i><span aria-current="page">{{ tool.name }}</span></nav>
+  <header class="tools-workspace-header"><span class="tool-icon"><i class="bi bi-{{ tool.icon }}" aria-hidden="true"></i></span><div><span class="tools-eyebrow">{{ tool.category }}</span><h1>{{ tool.name }}</h1><p>{{ tool.description }}</p></div><span class="tools-free-badge"><i class="bi bi-check2-circle" aria-hidden="true"></i>Free · No sign-up</span></header>
+  <div class="tools-workspace-grid">
+    <section class="tool-work-panel" aria-label="{{ tool.name }} workspace">
+      {% if form %}
+      <form method="post" enctype="multipart/form-data" data-document-form data-no-loading-form>
+        {% csrf_token %}
+        {% if form.errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}{% for field in form %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}</div>{% endif %}
+        <div class="tool-dropzone" data-dropzone><span class="tool-upload-icon"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></span><label class="form-label" for="{{ form.files.id_for_label }}">{{ form.files.label }}</label><p>Drop {% if tool.slug == 'merge-pdf' or tool.slug == 'images-to-pdf' %}files{% else %}a PDF{% endif %} here or browse below</p>{{ form.files }}<small>{% if tool.slug == 'images-to-pdf' %}JPG, PNG, WebP · Up to 10 images{% elif tool.slug == 'merge-pdf' %}2–10 PDFs{% else %}PDF files · Up to 100 pages{% endif %} · 20 MB total</small></div>
+        <ul class="tool-file-list" data-file-list aria-label="Selected files"></ul>
+        {% if tool.slug == 'pdf-editor' %}<details class="tool-original-preview" data-original-preview hidden><summary>Preview original PDF</summary><p class="small text-muted">Use the position fields below to place your text. Download the result to review your changes.</p><iframe title="Original PDF preview" sandbox data-original-frame></iframe><p class="small text-muted">If your browser cannot display PDFs, open the file on your device to check its pages.</p></details>{% endif %}
+        <div class="tool-document-options">{% for field in form %}{% if field.name != 'files' %}<div class="{% if field.name == 'text' or field.name == 'pages' %}tool-field-full{% endif %}"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}</div>{% endif %}{% endfor %}</div>
+        <button type="submit" class="btn btn-primary tool-run-button" data-no-loading data-run-label="{{ tool.action }}"><i class="bi bi-arrow-right-circle me-2" aria-hidden="true"></i>{{ tool.action }}</button>
+      </form>
+      <div class="tool-download" data-download-result hidden><i class="bi bi-check-circle-fill" aria-hidden="true"></i><div><strong>Your file is ready</strong><span data-download-name></span></div><a href="#" class="btn btn-primary" data-download-link>Download file</a></div>
+      {% else %}
+        {% include "core/tools/_browser_workspace.html" %}
+      {% endif %}
+      <p class="tool-status" data-tool-status role="status" aria-live="polite" tabindex="-1"></p>
+    </section>
+    <aside class="tool-help-panel"><span class="tools-eyebrow">GOOD TO KNOW</span><h2>A quick guide</h2><p>{{ tool.help }}</p><div class="tool-processing-note"><i class="bi bi-{% if form %}cloud-check{% else %}shield-lock{% endif %}" aria-hidden="true"></i><div><strong>{% if form %}Processed for your download{% else %}Stays in your browser{% endif %}</strong><p>{% if form %}Files are processed on our server and are not saved to your account. Downloads are created for this request only.{% else %}Your input is processed on this device. It is not sent to our server or saved when you leave.{% endif %}</p></div></div><a href="{% url 'core:tools' %}" class="tools-back"><i class="bi bi-grid" aria-hidden="true"></i>Explore all {{ tool_count }} tools</a></aside>
+  </div>
+  {% if related_tools %}<section class="tools-related" aria-labelledby="related-title"><h2 id="related-title">A few more useful tools</h2><div class="tools-grid">{% for related in related_tools %}<a class="tool-card" href="{% url 'core:tool_detail' related.slug %}"><span class="tool-icon"><i class="bi bi-{{ related.icon }}" aria-hidden="true"></i></span><h3>{{ related.name }}</h3><p>{{ related.description }}</p><span class="tool-card-category">Open tool <i class="bi bi-arrow-right" aria-hidden="true"></i></span></a>{% endfor %}</div></section>{% endif %}
+  <noscript><p class="alert alert-info">{% if form %}Submit the form to download your file. If validation fails, select your file again before retrying.{% else %}This tool requires JavaScript. Enable JavaScript in your browser to use it.{% endif %}</p></noscript>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/tools-engine.js' %}" defer></script><script src="{% static 'js/tools.js' %}" defer></script>{% endblock %}

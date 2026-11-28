@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Free online tools · {% endblock %}
+{% block meta_description %}Free PDF to Word conversion, PDF editing, calculators, image tools and text utilities. No account required.{% endblock %}
+{% block body_class %}tools-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/tools.css' %}">{% endblock %}
+{% block content %}
+<section class="tools-hero" aria-labelledby="tools-title">
+  <div class="container">
+    <a class="tools-back" href="{% url 'core:home' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Back to {{ SITE_NAME }}</a>
+    <div class="tools-hero-grid">
+      <div>
+        <span class="tools-eyebrow"><span aria-hidden="true"></span>THE EVERYDAY TOOLBOX</span>
+        <h1 id="tools-title">Small tasks.<br><span>Done in seconds.</span></h1>
+        <p>Convert a document. Crunch the numbers. Clean up your text.<br class="d-none d-lg-inline"> Useful tools for your next little task, all in one place.</p>
+        <div class="tools-promises"><span><i class="bi bi-check2-circle" aria-hidden="true"></i>Always free</span><span><i class="bi bi-person-check" aria-hidden="true"></i>No sign-up</span><span><i class="bi bi-lightning-charge" aria-hidden="true"></i>Ready to use</span></div>
+      </div>
+      <div class="tools-hero-note" aria-hidden="true">
+        <div class="tools-note-top"><span class="tools-note-dots">● ● ●</span><span>your everyday shortcuts</span></div>
+        <div class="tools-note-flow"><span class="tools-note-file"><i class="bi bi-filetype-pdf"></i><small>report.pdf</small></span><i class="bi bi-arrow-right"></i><span class="tools-note-file word"><i class="bi bi-filetype-docx"></i><small>report.docx</small></span></div>
+        <div class="tools-note-bottom"><span><i class="bi bi-check-circle-fill"></i> One less thing on your list.</span><span>✓</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="tools-directory container" aria-labelledby="directory-title" data-tools-directory>
+  <div class="tools-directory-heading"><div><span class="tools-eyebrow">PICK A TOOL, GET STARTED</span><h2 id="directory-title">What do you need to do?</h2></div>
+    <label class="tools-search"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Search tools</span><input type="search" class="form-control" placeholder="Search tools…" data-tool-search autocomplete="off"></label>
+  </div>
+  <div class="tools-filter-row"><div class="tools-filters" role="group" aria-label="Filter tools by category"><button type="button" class="active" data-tool-category="all" aria-pressed="true">All tools <span>{{ tools|length }}</span></button>{% for category in categories %}<button type="button" data-tool-category="{{ category }}" aria-pressed="false">{{ category }}</button>{% endfor %}</div><span class="tools-result-count" data-tool-count aria-live="polite">{{ tools|length }} tools</span></div>
+  <div class="tools-grid">
+    {% for tool in tools %}<a class="tool-card{% if tool.featured %} tool-card-featured{% endif %}" href="{% url 'core:tool_detail' tool.slug %}" data-tool-card data-name="{{ tool.name }} {{ tool.description }}" data-category="{{ tool.category }}">
+      <div class="tool-card-top"><span class="tool-icon{% if tool.category == 'PDF & documents' %} tool-icon-pdf{% elif tool.category == 'Images' %} tool-icon-image{% elif tool.category == 'Everyday' %} tool-icon-everyday{% endif %}"><i class="bi bi-{{ tool.icon }}" aria-hidden="true"></i></span>{% if tool.featured %}<span class="tool-popular">POPULAR</span>{% endif %}<i class="bi bi-arrow-up-right tool-card-arrow" aria-hidden="true"></i></div>
+      <h3>{{ tool.name }}</h3><p>{{ tool.description }}</p><span class="tool-card-category">{{ tool.category }}</span>
+    </a>{% endfor %}
+  </div>
+  <div class="tools-empty" data-tool-empty hidden><i class="bi bi-search" aria-hidden="true"></i><h3>No tools found</h3><p>Try another search or choose a different category.</p><button type="button" class="btn btn-outline-primary" data-clear-search>Show all tools</button></div>
+  <div class="tools-privacy-note"><span class="tool-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span><div><h2>A little help. No extra account.</h2><p>Text, calculator and image utilities run in your browser. PDF tools process files for your download without saving them to your account. Up to 20 MB per request.</p></div></div>
+  <noscript><p class="alert alert-info">You can browse all tools and use the PDF tools without JavaScript. Browser utilities require JavaScript.</p></noscript>
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/tools.js' %}" defer></script>{% endblock %}

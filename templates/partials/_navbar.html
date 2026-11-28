@@ -16,6 +16,7 @@
       <ul class="navbar-nav me-auto ms-xl-4 gap-xl-1">
         <li class="nav-item"><a class="nav-link {% active '/services/' '/capstone/' %}" href="{% url 'capstone:list' %}">Services</a></li>
         <li class="nav-item"><a class="nav-link {% active '/portfolio/' %}" href="{% url 'core:portfolio_list' %}">Projects</a></li>
+        <li class="nav-item"><a class="nav-link {% active '/tools/' %}" href="{% url 'core:tools' %}">Free tools</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'core:home' %}#about">About me</a></li>
         <li class="nav-item"><a class="nav-link {% active '/projects/request/' %}" href="{% url 'capstone:request_new' %}">Start a project</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'core:home' %}#how-it-works">How it works</a></li>
