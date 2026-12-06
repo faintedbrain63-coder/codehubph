@@ -281,7 +281,7 @@ class CustomerAdminForm(forms.ModelForm):
         fields = ("first_name", "last_name", "email", "phone_number", "school", "is_active")
         labels = {
             "phone_number": "Phone number",
-            "school": "School / university",
+            "school": "School / university / organization",
             "is_active": "Account can sign in",
         }
 
@@ -299,7 +299,7 @@ class CustomerAdminForm(forms.ModelForm):
         })
         self.fields["school"].widget.attrs.update({
             "autocomplete": "organization",
-            "placeholder": "University or school name",
+            "placeholder": "School, university or organization name",
         })
         self.fields["is_active"].help_text = "Turn this off to block sign-in without deleting orders or project requests."
         if self.creating:

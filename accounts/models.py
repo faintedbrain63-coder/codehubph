@@ -50,7 +50,7 @@ class User(AbstractUser):
     username = None
     email = models.EmailField("email address", unique=True)
     phone_number = models.CharField(max_length=20, blank=True, validators=[phone_validator])
-    school = models.CharField("school / university", max_length=150, blank=True)
+    school = models.CharField("school / university / organization", max_length=150, blank=True)
     legal_accepted_at = models.DateTimeField(null=True, blank=True, editable=False)
     privacy_policy_version = models.CharField(max_length=32, blank=True, editable=False)
     license_agreement_version = models.CharField(max_length=32, blank=True, editable=False)
