@@ -11,7 +11,7 @@
             <span class="eyebrow mb-1">Welcome aboard</span>
             <h2 class="h5 mb-0" id="onboarding-title">How projects work</h2>
           </div>
-          <button type="submit" class="btn-close" aria-label="Skip tutorial" data-onboarding-finish></button>
+          <button type="submit" class="btn-close" aria-label="Skip tutorial" data-onboarding-finish data-no-loading></button>
         </div>
         <div class="modal-body">
           <section class="onboarding-step" data-onboarding-step aria-labelledby="onboarding-step-1">
@@ -51,10 +51,11 @@
           </section>
         </div>
         <div class="modal-footer">
+          <p class="small text-danger w-100 mb-2" role="alert" data-onboarding-error hidden>We couldn’t save your progress. Please try again.</p>
           <span class="onboarding-progress me-auto" id="onboarding-progress" aria-live="polite" data-onboarding-progress>Step 1 of 4</span>
           <button type="button" class="btn btn-link" data-onboarding-back hidden>Back</button>
           <button type="button" class="btn btn-primary" data-onboarding-next>Next</button>
-          <button type="submit" class="btn btn-primary" data-onboarding-finish data-onboarding-last hidden>Get started</button>
+          <button type="submit" class="btn btn-primary" data-onboarding-finish data-onboarding-last data-no-loading data-loading-text="Saving…" hidden>Get started</button>
         </div>
       </form>
     </div>
