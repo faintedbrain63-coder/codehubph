@@ -1,0 +1,20 @@
+{% extends "accounts/security_base.html" %}
+{% block title %}Finish signing up · {% endblock %}
+{% block content %}
+<div class="auth-shell">
+  {% include "accounts/_auth_aside.html" with aside_eyebrow="Your account" aside_title="Keep your project work in one place." aside_text="Sign in with Google to view requests, quotes and project updates." %}
+  <div class="auth-form">
+    <h1 class="h3 mb-2">Finish creating your account</h1>
+    <p class="text-body-secondary mb-4">You’ll use <strong>{{ email }}</strong> to sign in with Google.</p>
+    <form method="post" class="needs-validation" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      {% include "accounts/_registration_consent.html" %}
+      <button class="btn btn-primary w-100" type="submit" data-loading-text="Creating account…">Create account</button>
+    </form>
+    <p class="text-center small mb-0 mt-4"><a href="{% url 'accounts:login' %}">Back to sign in</a></p>
+  </div>
+</div>
+{% include "partials/_legal_modal.html" with document=privacy_document modal_id="legal-privacy" %}
+{% include "partials/_legal_modal.html" with document=license_document modal_id="legal-license" %}
+{% endblock %}

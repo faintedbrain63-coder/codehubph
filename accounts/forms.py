@@ -20,12 +20,7 @@ class SecurityEmailForm(forms.Form):
         return self.cleaned_data["email"].strip().lower()
 
 
-class RegisterForm(UserCreationForm):
-    first_name = forms.CharField(max_length=150)
-    last_name = forms.CharField(max_length=150)
-    email = forms.EmailField(help_text="We will send a verification link to this address before you can sign in.")
-    phone_number = forms.CharField(max_length=20, required=False, label="Phone number")
-    school = forms.CharField(max_length=150, required=False, label="School / organization")
+class RegistrationConsentForm(forms.Form):
     accept_privacy = forms.BooleanField(
         label="I have read and agree to the Privacy Policy.",
         error_messages={"required": "You must agree to the Privacy Policy before creating an account."},
@@ -39,15 +34,6 @@ class RegisterForm(UserCreationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["phone_number"].widget.attrs.update({
-            "autocomplete": "tel",
-            "placeholder": "+63 917 000 0000",
-            "inputmode": "tel",
-        })
-        self.fields["school"].widget.attrs.update({
-            "autocomplete": "organization",
-            "placeholder": "University or school name",
-        })
         self.fields["privacy_version"].initial = CURRENT_VERSIONS["privacy"]
         self.fields["license_version"].initial = CURRENT_VERSIONS["license"]
         self.fields["accept_privacy"].label = format_html(
@@ -61,6 +47,43 @@ class RegisterForm(UserCreationForm):
             get_document("license")["title"],
         )
 
+    def clean(self):
+        return self.validate_policy_versions(super().clean())
+
+    def validate_policy_versions(self, data):
+        if (data.get("privacy_version") != CURRENT_VERSIONS["privacy"]
+                or data.get("license_version") != CURRENT_VERSIONS["license"]):
+            raise forms.ValidationError(
+                "The policy versions changed or this registration page has expired. "
+                "Reload the page, review the documents and agree again."
+            )
+        return data
+
+    def record_consent(self, user):
+        user.legal_accepted_at = timezone.now()
+        user.privacy_policy_version = self.cleaned_data["privacy_version"]
+        user.license_agreement_version = self.cleaned_data["license_version"]
+
+
+class RegisterForm(UserCreationForm, RegistrationConsentForm):
+    first_name = forms.CharField(max_length=150)
+    last_name = forms.CharField(max_length=150)
+    email = forms.EmailField(help_text="We will send a verification link to this address before you can sign in.")
+    phone_number = forms.CharField(max_length=20, required=False, label="Phone number")
+    school = forms.CharField(max_length=150, required=False, label="School / organization")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["phone_number"].widget.attrs.update({
+            "autocomplete": "tel",
+            "placeholder": "+63 917 000 0000",
+            "inputmode": "tel",
+        })
+        self.fields["school"].widget.attrs.update({
+            "autocomplete": "organization",
+            "placeholder": "University or school name",
+        })
+
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ("first_name", "last_name", "email", "phone_number", "school")
@@ -72,22 +95,13 @@ class RegisterForm(UserCreationForm):
         return email
 
     def clean(self):
-        data = super().clean()
-        if (data.get("privacy_version") != CURRENT_VERSIONS["privacy"]
-                or data.get("license_version") != CURRENT_VERSIONS["license"]):
-            raise forms.ValidationError(
-                "The policy versions changed or this registration page has expired. "
-                "Reload the page, review the documents and agree again."
-            )
-        return data
+        return self.validate_policy_versions(super().clean())
 
     def save(self, commit=True):
         user = super().save(commit=False)
         user.is_active = False
         user.email_verification_required = True
-        user.legal_accepted_at = timezone.now()
-        user.privacy_policy_version = CURRENT_VERSIONS["privacy"]
-        user.license_agreement_version = CURRENT_VERSIONS["license"]
+        self.record_consent(user)
         if commit:
             user.save()
         return user

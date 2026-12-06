@@ -1,0 +1,7 @@
+<fieldset class="signup-consent border rounded-3 p-3 mb-3">
+  <legend class="float-none w-auto h6 px-1 mb-2">Agreements</legend>
+  {{ form.privacy_version }}{{ form.license_version }}
+  {% include "partials/_field.html" with field=form.accept_privacy %}
+  {% include "partials/_field.html" with field=form.accept_license %}
+  <p class="small text-body-secondary mb-0">Select a title to read it. Agreeing doesn't sign you up for marketing or waive your legal rights.</p>
+</fieldset>

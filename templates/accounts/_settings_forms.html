@@ -20,6 +20,7 @@
   </div>
   <div class="col-lg-5">
     <section class="card p-4 h-100" id="security" aria-labelledby="security-heading">
+      {% if user.has_usable_password %}
       <h2 class="h5 mb-2" id="security-heading"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Change password</h2>
       <p class="text-body-secondary mb-4">Enter your current password and choose a new one. You will stay signed in on this device.</p>
       <form method="post" class="needs-validation" novalidate data-dirty-form>
@@ -29,6 +30,10 @@
         {% for field in password_form %}{% include "partials/_field.html" %}{% endfor %}
         <button type="submit" class="btn btn-primary">Update password</button>
       </form>
+      {% else %}
+        <h2 class="h5 mb-2" id="security-heading"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Account security</h2>
+        <p class="text-body-secondary mb-0">Manage your sign-in password and recovery options in your Google Account.</p>
+      {% endif %}
     </section>
   </div>
 </div>

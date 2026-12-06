@@ -143,14 +143,21 @@ def queue_auth_email(user, purpose):
     return job
 
 
+def can_receive_verification(user):
+    return (
+        user.email_verification_required and not user.is_active and not user.email_verified_at
+        and (user.has_usable_password() or hasattr(user, "google_identity"))
+    )
+
+
 def _deliver(job):
     user = job.user
-    if (user.email != job.recipient or not user.has_usable_password()
+    if (user.email != job.recipient
             or not constant_time_compare(user.get_session_auth_hash(), job.credential_fingerprint)
             or timezone.now() - job.created_at > timedelta(hours=24)):
         return False
     if job.purpose == AuthEmailJob.Purpose.VERIFY:
-        if not user.email_verification_required or user.is_active or user.email_verified_at:
+        if not can_receive_verification(user):
             return False
         link = email_link(verification_path(user))
         subject = f"Verify your email address | {settings.SITE_NAME}"
@@ -158,7 +165,9 @@ def _deliver(job):
         introduction = "Welcome! Confirm this email address to activate your account and securely access your projects."
         expiry = settings.EMAIL_VERIFICATION_TIMEOUT
     else:
-        if not user.is_active or (user.email_verification_required and not user.email_verified_at):
+        if not user.is_active or not user.has_usable_password() or (
+            user.email_verification_required and not user.email_verified_at
+        ):
             return False
         link = email_link(reverse("accounts:password_reset_confirm", kwargs={
             "uidb64": urlsafe_base64_encode(force_bytes(user.pk)), "token": default_token_generator.make_token(user),

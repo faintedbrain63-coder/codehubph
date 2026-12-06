@@ -19,9 +19,10 @@ from django.views.decorators.http import require_http_methods, require_POST
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.cache import never_cache
 
+from accounts import google_oauth
 from accounts.forms import LoginForm, ProfileForm, RegisterForm, SecurityEmailForm
 from accounts.models import AuthEmailJob
-from accounts.email_security import allow_auth_email, queue_auth_email, verification_token_valid
+from accounts.email_security import allow_auth_email, can_receive_verification, queue_auth_email, verification_token_valid
 from accounts.settings import account_settings_forms
 from capstone.models import CapstoneRequest
 from core.forms import ProjectTestimonialForm, TestimonialForm
@@ -53,7 +54,10 @@ def register(request):
                 if next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
                     request.session["verified_signup_next"] = next_url
                 return redirect("accounts:verification_sent")
-    return render(request, "accounts/register.html", {"form": form, "next": request.POST.get("next") or request.GET.get("next", "")})
+    return render(request, "accounts/register.html", {
+        "form": form, "next": request.POST.get("next") or request.GET.get("next", ""),
+        "google_sign_in": google_oauth.is_enabled(),
+    })
 
 
 @never_cache
@@ -72,7 +76,7 @@ def resend_verification(request):
             user = get_user_model().objects.filter(
                 email__iexact=email, is_active=False, email_verification_required=True, email_verified_at__isnull=True,
             ).first()
-            if user and user.has_usable_password():
+            if user and can_receive_verification(user):
                 queue_auth_email(user, AuthEmailJob.Purpose.VERIFY)
         return redirect("accounts:verification_sent")
     return render(request, "accounts/resend_verification.html", {"form": form})
@@ -120,6 +124,9 @@ class LoginView(auth_views.LoginView):
     template_name = "accounts/login.html"
     authentication_form = LoginForm
     redirect_authenticated_user = True
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(google_sign_in=google_oauth.is_enabled(), **kwargs)
 
     def get_default_redirect_url(self):
         if self.request.user.is_active and self.request.user.is_staff:
@@ -337,4 +344,6 @@ def settings(request):
     if success_message:
         messages.success(request, success_message)
         return redirect("accounts:settings")
+    context["google_sign_in"] = google_oauth.is_enabled()
+    context["google_linked"] = hasattr(request.user, "google_identity")
     return render(request, "accounts/settings.html", context)

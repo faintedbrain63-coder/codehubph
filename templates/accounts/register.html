@@ -42,6 +42,7 @@
         <span>Register to continue where you left off. Already have an account? <a href="{% url 'accounts:login' %}?next={{ next|urlencode }}">Sign in</a> instead and you’ll pick up from the same step.</span>
       </div>
     {% endif %}
+    {% if google_sign_in %}{% include "accounts/_google_button.html" %}{% endif %}
     <div class="signup-progress" data-signup-progress aria-hidden="true">
       <div class="signup-steps"><span data-step="profile">Profile</span><span data-step="security">Password</span><span data-step="agree">Agreements</span></div>
       <div class="signup-track"><span></span></div>
@@ -59,13 +60,7 @@
       {% include "partials/_field.html" with field=form.school icon="mortarboard" show_optional=1 %}
       {% include "partials/_field.html" with field=form.password1 %}
       {% include "partials/_field.html" with field=form.password2 %}
-      <fieldset class="signup-consent border rounded-3 p-3 mb-3">
-        <legend class="float-none w-auto h6 px-1 mb-2">Agreements</legend>
-        {{ form.privacy_version }}{{ form.license_version }}
-        {% include "partials/_field.html" with field=form.accept_privacy %}
-        {% include "partials/_field.html" with field=form.accept_license %}
-        <p class="small text-body-secondary mb-0">Select a title to read it. Agreeing doesn't sign you up for marketing or waive your legal rights.</p>
-      </fieldset>
+      {% include "accounts/_registration_consent.html" %}
       <p class="small text-body-secondary"><i class="bi bi-envelope-check me-1" aria-hidden="true"></i>Verify your email before signing in. We will send you a secure activation link.</p>
       <button type="submit" class="btn btn-primary w-100" data-loading-text="Creating account…">Create account</button>
     </form>

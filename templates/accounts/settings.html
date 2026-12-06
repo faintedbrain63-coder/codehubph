@@ -11,11 +11,30 @@
     </nav>
     <span class="page-kicker">My account</span>
     <h1 class="h2 mb-1">Account settings</h1>
-    <p class="text-body-secondary mb-0">Manage your profile and password.</p>
+    <p class="text-body-secondary mb-0">Manage your profile and sign-in options.</p>
   </div>
 </div>
 <div class="container py-4">
   {% include "accounts/_account_nav.html" %}
   {% include "accounts/_settings_forms.html" %}
+  {% if google_sign_in or google_linked %}
+    <section class="card p-4 mb-4" id="google-sign-in" aria-labelledby="google-sign-in-heading">
+      <h2 class="h5 mb-2" id="google-sign-in-heading">Google sign-in</h2>
+      {% if google_linked %}
+        <p class="text-body-secondary mb-0"><i class="bi bi-check-circle me-2" aria-hidden="true"></i>Google is connected to your account.</p>
+      {% else %}
+        <p class="text-body-secondary mb-3">Connect your Google account to use it the next time you sign in. Choose the same email address as your profile.</p>
+        <form action="{% url 'accounts:google_start' %}" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="connect">
+          <div class="mb-3">
+            <label class="form-label" for="google-current-password">Current password</label>
+            <input class="form-control" id="google-current-password" name="current_password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn-soft" type="submit">Connect Google</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
 </div>
 {% endblock %}

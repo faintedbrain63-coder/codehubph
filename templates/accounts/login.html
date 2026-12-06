@@ -23,6 +23,7 @@
     <span class="eyebrow">Welcome back</span>
     <h1 class="h3 mb-1">Sign in to your account</h1>
     <p class="text-body-secondary mb-4">Track projects, review quotes and message the development team.</p>
+    {% if google_sign_in %}{% include "accounts/_google_button.html" %}{% endif %}
     <form method="post" class="needs-validation" novalidate>
       {% csrf_token %}
       {% include "partials/_form.html" %}

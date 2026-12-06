@@ -1,6 +1,6 @@
 from django.urls import path
 
-from accounts import views
+from accounts import google_views, views
 
 app_name = "accounts"
 
@@ -12,6 +12,9 @@ urlpatterns = [
     path("verify-email/resend/", views.resend_verification, name="resend_verification"),
     path("verify-email/<uidb64>/<token>/", views.verify_email, name="verify_email"),
     path("login/", views.LoginView.as_view(), name="login"),
+    path("google/start/", google_views.start, name="google_start"),
+    path("google/callback/", google_views.callback, name="google_callback"),
+    path("google/signup/", google_views.signup, name="google_signup"),
     path("logout/", views.LogoutView.as_view(), name="logout"),
     path("profile/", views.profile, name="profile"),
     path("settings/", views.settings, name="settings"),

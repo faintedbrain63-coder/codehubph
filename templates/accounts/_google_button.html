@@ -1,0 +1,11 @@
+{% load static %}
+<form method="post" action="{% url 'accounts:google_start' %}" class="text-center mb-4">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn border-0 bg-transparent p-0" type="submit" aria-label="Sign in with Google">
+    <img src="{% static 'img/google-sign-in.png' %}" width="180" height="40" alt="" class="mw-100">
+  </button>
+</form>
+<div class="d-flex align-items-center gap-3 mb-4" aria-hidden="true">
+  <span class="border-top flex-grow-1"></span><span class="small text-body-secondary">or use email</span><span class="border-top flex-grow-1"></span>
+</div>

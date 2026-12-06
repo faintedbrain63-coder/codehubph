@@ -31,3 +31,13 @@ class EmailBackend(ModelBackend):
         if user.check_password(password) and self.user_can_authenticate(user):
             return user
         return None
+
+
+class GoogleBackend(EmailBackend):
+    """Session backend for customers admitted by the Google callback."""
+
+    def authenticate(self, request, **credentials):
+        return None
+
+    def user_can_authenticate(self, user):
+        return super().user_can_authenticate(user) and not (user.is_staff or user.is_superuser)

@@ -95,6 +95,11 @@ class AuthEmailRateLimit(models.Model):
     attempts = models.PositiveIntegerField(default=0)
 
 
+class GoogleIdentity(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="google_identity")
+    subject = models.CharField(max_length=255, unique=True)
+
+
 class AuthEmailJob(models.Model):
     class Purpose(models.TextChoices):
         VERIFY = "verify", "Email verification"
