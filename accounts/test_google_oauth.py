@@ -151,6 +151,19 @@ class GoogleFlowTests(BaseTestCase):
             self.assertNotContains(self.client.get(reverse("accounts:login")), "Sign in with Google")
             self.assertEqual(self.client.post(start).status_code, 404)
 
+    @patch("accounts.google_oauth.id_token", None)
+    def test_missing_google_sdk_keeps_email_account_pages_available(self):
+        for name in ("accounts:login", "accounts:register"):
+            self.assertNotContains(self.client.get(reverse(name)), "Sign in with Google")
+        self.assertEqual(self.client.post(reverse("accounts:google_start")).status_code, 404)
+
+    @patch("accounts.views.static", side_effect=ValueError("Missing staticfiles manifest entry"))
+    def test_old_manifest_keeps_login_and_registration_available(self, _static):
+        for name in ("accounts:login", "accounts:register"):
+            response = self.client.get(reverse(name))
+            self.assertContains(response, "Sign in with Google")
+            self.assertNotContains(response, "google-sign-in.png")
+
 
 @override_settings(
     SITE_URL="https://codehubph.tech", GOOGLE_OAUTH_CLIENT_ID="example-client", GOOGLE_OAUTH_CLIENT_SECRET="secret",

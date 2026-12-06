@@ -16,6 +16,9 @@ python manage.py migrate
 python manage.py collectstatic --noinput
 ```
 
+If `migrate` reports `ModuleNotFoundError: No module named 'google'`, install the requirements
+with the same virtual environment Python that Gunicorn uses, then rerun the migration.
+
 Existing customers sign in with their password once and connect Google in **Account settings**.
 New customers accept the current site agreements before an account is created. CodehubPh sends its
 own verification link when Google does not host the email address. Continue running the

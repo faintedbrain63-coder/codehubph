@@ -9,6 +9,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
 from django.utils.encoding import force_str
@@ -30,6 +31,17 @@ from core.models import PortfolioProject, Testimonial
 from orders.models import Order, OrderItem
 from orders.views import resume_purchase
 from payments.models import Payment
+
+
+def _google_button_context():
+    if not google_oauth.is_enabled():
+        return {}
+    try:
+        image_url = static("img/google-sign-in.png")
+    except ValueError:
+        # Keep sign-in usable when an older static manifest is still deployed.
+        image_url = ""
+    return {"google_sign_in": True, "google_button_image": image_url}
 
 
 @sensitive_post_parameters("password1", "password2")
@@ -56,7 +68,7 @@ def register(request):
                 return redirect("accounts:verification_sent")
     return render(request, "accounts/register.html", {
         "form": form, "next": request.POST.get("next") or request.GET.get("next", ""),
-        "google_sign_in": google_oauth.is_enabled(),
+        **_google_button_context(),
     })
 
 
@@ -126,7 +138,9 @@ class LoginView(auth_views.LoginView):
     redirect_authenticated_user = True
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(google_sign_in=google_oauth.is_enabled(), **kwargs)
+        context = super().get_context_data(**kwargs)
+        context.update(_google_button_context())
+        return context
 
     def get_default_redirect_url(self):
         if self.request.user.is_active and self.request.user.is_staff:
@@ -345,5 +359,5 @@ def settings(request):
         messages.success(request, success_message)
         return redirect("accounts:settings")
     context["google_sign_in"] = google_oauth.is_enabled()
-    context["google_linked"] = hasattr(request.user, "google_identity")
+    context["google_linked"] = context["google_sign_in"] and hasattr(request.user, "google_identity")
     return render(request, "accounts/settings.html", context)

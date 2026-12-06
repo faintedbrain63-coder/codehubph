@@ -2,15 +2,13 @@
 
 import base64
 import hashlib
+import logging
 import secrets
 from dataclasses import dataclass
 from functools import partial
 from urllib.parse import urlencode
 
 import requests
-from google.auth.exceptions import GoogleAuthError
-from google.auth.transport.requests import Request as GoogleRequest
-from google.oauth2 import id_token
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -20,6 +18,15 @@ from django.utils.crypto import constant_time_compare
 from django.views.decorators.debug import sensitive_variables
 
 from accounts.email_security import email_link
+
+try:
+    from google.auth.exceptions import GoogleAuthError
+    from google.auth.transport.requests import Request as GoogleRequest
+    from google.oauth2 import id_token
+except ImportError:
+    id_token = None
+    if settings.GOOGLE_OAUTH_CLIENT_ID and settings.GOOGLE_OAUTH_CLIENT_SECRET:
+        logging.getLogger(__name__).error("Google sign-in is unavailable because google-auth could not load. Install requirements.txt.")
 
 AUTHORIZATION_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -40,7 +47,7 @@ class GoogleAccount:
 
 
 def is_enabled():
-    return bool(settings.GOOGLE_OAUTH_CLIENT_ID and settings.GOOGLE_OAUTH_CLIENT_SECRET)
+    return bool(id_token is not None and settings.GOOGLE_OAUTH_CLIENT_ID and settings.GOOGLE_OAUTH_CLIENT_SECRET)
 
 
 def redirect_uri():
@@ -70,6 +77,8 @@ def authorization_request():
 
 @sensitive_variables()
 def exchange_identity(code, attempt):
+    if id_token is None:
+        raise GoogleSignInError
     try:
         with requests.Session() as client:
             response = client.post(TOKEN_URL, data={
