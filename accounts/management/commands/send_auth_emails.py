@@ -24,7 +24,7 @@ class Command(BaseCommand):
         except ImproperlyConfigured as exc:
             raise CommandError(str(exc)) from None
         if settings.EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend" and not all((settings.EMAIL_HOST_USER, settings.EMAIL_HOST_PASSWORD)):
-            raise CommandError("Set EMAIL_HOST_USER and EMAIL_HOST_PASSWORD in .env before starting SMTP delivery.")
+            raise CommandError("Set SMTP_USER and SMTP_PASSWORD in .env before starting SMTP delivery.")
         if options["limit"] < 1 or options["limit"] > 1000:
             self.stderr.write("--limit must be between 1 and 1000.")
             return

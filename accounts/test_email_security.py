@@ -9,14 +9,16 @@ from urllib.parse import urlsplit
 from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
-from django.core import mail
+from django.core import mail, signing
 from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
-from accounts.email_security import deliver_auth_emails, queue_auth_email, verification_path, verification_token
+from accounts.email_security import (
+    deliver_auth_emails, queue_auth_email, verification_path, verification_token, verification_token_valid,
+)
 from accounts.models import AuthEmailJob, AuthEmailRateLimit
 from accounts.test_purchase_onboarding import registration
 from core.testing import BaseTestCase, PASSWORD
@@ -86,6 +88,7 @@ class AccountEmailSecurityTests(BaseTestCase):
         self.assertEqual(AuthEmailJob.objects.get().status, "sent")
         message = mail.outbox[0]
         self.assertEqual(message.to, [user.email])
+        self.assertEqual(message.from_email, settings.DEFAULT_FROM_EMAIL)
         self.assertIn("https://codehubph.tech/account/verify-email/", message.body)
         self.assertIn("1440 minutes", message.body)
         self.assertEqual(message.alternatives[0].mimetype, "text/html")
@@ -99,7 +102,9 @@ class AccountEmailSecurityTests(BaseTestCase):
         self.assertIn("no-store", response["Cache-Control"])
         user.refresh_from_db()
         self.assertFalse(user.is_active)
-        self.assertRedirects(self.client.post(path), reverse("accounts:login"))
+        confirmation = self.client.post(path)
+        self.assertRedirects(confirmation, reverse("accounts:login"))
+        self.assertEqual(confirmation["Referrer-Policy"], "origin")
         user.refresh_from_db()
         verified_at = user.email_verified_at
         self.assertTrue(user.is_active)
@@ -109,6 +114,21 @@ class AccountEmailSecurityTests(BaseTestCase):
         user.refresh_from_db()
         self.assertEqual(user.email_verified_at, verified_at)
         self.assertRedirects(self.client.post(reverse("accounts:login"), {"email": user.email, "password": PASSWORD}), reverse("accounts:dashboard"))
+
+    def test_verification_tokens_hide_account_details_and_accept_already_issued_links(self):
+        user = self.pending()
+        token = verification_token(user)
+        self.assertEqual(signing.TimestampSigner(
+            salt=f"accounts.verify-email.v2:{user.pk}:{user.email_verification_nonce.hex}:{user.email}"
+        ).unsign(token), "v2")
+
+        legacy_token = signing.dumps(
+            {"email": user.email, "nonce": user.email_verification_nonce.hex}, salt="accounts.verify-email.v1",
+        )
+        self.assertTrue(verification_token_valid(user, legacy_token))
+        self.client.post(verification_path(user))
+        user.refresh_from_db()
+        self.assertFalse(verification_token_valid(user, legacy_token))
 
     def test_confirmation_requires_csrf(self):
         user = self.pending()

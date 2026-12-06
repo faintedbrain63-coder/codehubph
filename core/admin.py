@@ -58,7 +58,8 @@ class PortfolioScreenshotInline(admin.TabularInline):
 @admin.register(PortfolioProject)
 class PortfolioProjectAdmin(admin.ModelAdmin):
     form = PortfolioProjectForm
-    list_display = ("title", "project_type", "stage", "is_published", "is_featured")
+    list_display = ("title", "project_type_reference", "stage", "is_published", "is_featured")
+    list_select_related = ("project_type_reference",)
     list_filter = ("project_type", "stage", "is_published")
     search_fields = ("title", "summary", "customer__email")
     inlines = [PortfolioScreenshotInline]

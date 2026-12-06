@@ -12,6 +12,8 @@ from core.validators import (
     CONCEPT_FILE_VALIDATORS, DOCUMENT_VALIDATORS, IMAGE_VALIDATORS, PRODUCT_FILE_VALIDATORS, UniqueUploadPath,
 )
 from orders.models import generate_reference
+from reference.models import ClientType as ClientTypeOption
+from reference.models import ProjectCategory
 
 
 class CapstoneProjectQuerySet(models.QuerySet):
@@ -37,7 +39,11 @@ class CapstoneProject(models.Model):
 
     title = models.CharField(max_length=180)
     slug = models.SlugField(max_length=200, unique=True, blank=True, help_text="Leave blank to generate from the title.")
-    field = models.CharField("category / field", max_length=20, choices=Field.choices, default=Field.WEB)
+    field = models.CharField("category / field", max_length=20, default=Field.WEB)
+    category_reference = models.ForeignObject(
+        ProjectCategory, on_delete=models.DO_NOTHING, from_fields=["field"], to_fields=["code"],
+        related_name="+", editable=False, serialize=False,
+    )
     short_description = models.CharField(max_length=220)
     description = models.TextField()
     features = models.TextField(blank=True, help_text="One feature/module per line.")
@@ -76,6 +82,9 @@ class CapstoneProject(models.Model):
 
     def __str__(self):
         return self.title
+
+    def get_field_display(self):
+        return self.category_reference.label
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -138,8 +147,16 @@ class CapstoneRequest(models.Model):
     customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="capstone_requests")
     project = models.ForeignKey(CapstoneProject, on_delete=models.PROTECT, related_name="requests", null=True, blank=True)
     request_title = models.CharField("project title", max_length=180, blank=True)
-    project_type = models.CharField(max_length=20, choices=CapstoneProject.Field.choices, blank=True)
-    client_type = models.CharField("client type", max_length=20, choices=ClientType.choices, default=ClientType.STUDENT)
+    project_type = models.CharField(max_length=20, blank=True, null=True)
+    client_type = models.CharField("client type", max_length=20, default=ClientType.STUDENT)
+    project_type_reference = models.ForeignObject(
+        ProjectCategory, on_delete=models.DO_NOTHING, from_fields=["project_type"], to_fields=["code"],
+        related_name="+", editable=False, serialize=False, null=True,
+    )
+    client_type_reference = models.ForeignObject(
+        ClientTypeOption, on_delete=models.DO_NOTHING, from_fields=["client_type"], to_fields=["code"],
+        related_name="+", editable=False, serialize=False,
+    )
     school_name = models.CharField("school / organization", max_length=150)
     program = models.CharField("course / program", max_length=150, blank=True,
                                help_text="Required for student capstone projects; optional for other clients.")
@@ -208,7 +225,15 @@ class CapstoneRequest(models.Model):
     def project_type_label(self):
         return self.get_project_type_display() or (self.project.get_field_display() if self.project_id else "Not specified")
 
+    def get_project_type_display(self):
+        return self.project_type_reference.label if self.project_type else ""
+
+    def get_client_type_display(self):
+        return self.client_type_reference.label
+
     def save(self, *args, **kwargs):
+        if self.project_type == "":
+            self.project_type = None
         if not self.reference:
             ref = generate_reference("CAP", 6)
             while CapstoneRequest.objects.filter(reference=ref).exists():

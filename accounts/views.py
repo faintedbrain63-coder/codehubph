@@ -97,6 +97,7 @@ def _verification_user(uidb64, lock=False):
 @require_http_methods(["GET", "POST"])
 def verify_email(request, uidb64, token):
     # Email scanners may follow links. Activation always needs a CSRF-protected POST.
+    response = None
     with transaction.atomic():
         user = _verification_user(uidb64, lock=request.method == "POST")
         valid = len(token) <= 1024 and verification_token_valid(user, token)
@@ -108,8 +109,8 @@ def verify_email(request, uidb64, token):
             response = redirect("accounts:login")
             if next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
                 response["Location"] += "?" + urlencode({"next": next_url})
-            return response
-    response = render(request, "accounts/verify_email.html", {"validlink": valid})
+    if response is None:
+        response = render(request, "accounts/verify_email.html", {"validlink": valid})
     response["Referrer-Policy"] = "origin"
     response["X-Robots-Tag"] = "noindex, nofollow"
     return response
@@ -209,7 +210,9 @@ def dashboard(request, customer_view=False):
     if q:
         paid_items = paid_items.filter(Q(product_name__icontains=q) | Q(product__name__icontains=q) | Q(order__number__icontains=q))
     library_page = Paginator(paid_items.order_by("-order__paid_at", "-pk"), 12).get_page(request.GET.get("page"))
-    capstone_requests = CapstoneRequest.objects.filter(customer=request.user).select_related("project")
+    capstone_requests = CapstoneRequest.objects.filter(customer=request.user).select_related(
+        "project__category_reference", "client_type_reference", "project_type_reference",
+    )
     payments = Payment.objects.filter(customer=request.user).select_related("order", "capstone_request")
     context = {
         "purchases": library_page.object_list,
@@ -265,7 +268,7 @@ def testimonial(request):
 def project_reviews(request):
     projects = PortfolioProject.objects.filter(
         Q(customer=request.user) | Q(customer__isnull=True, request__customer=request.user)
-    ).prefetch_related("screenshots").select_related("request")
+    ).prefetch_related("screenshots").select_related("request", "project_type_reference")
     page = Paginator(projects, 12).get_page(request.GET.get("page"))
     return render(request, "accounts/project_reviews.html", {"projects": page.object_list, "page_obj": page})
 

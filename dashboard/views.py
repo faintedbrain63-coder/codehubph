@@ -46,6 +46,7 @@ from dashboard.models import AdminAISettings, ConceptAnalysis
 from orders.models import Order
 from payments.models import Payment
 from payments.services import PaymentError, approve_payment, refund_payable, reject_payment
+from reference.models import ProjectCategory
 
 User = get_user_model()
 
@@ -135,7 +136,9 @@ def search(request):
         groups.append({"title": "Project services", "url": reverse("dashboard:capstone_project_list"), "rows": [
             {"title": p.title, "subtitle": p.get_status_display(),
              "url": reverse("dashboard:capstone_project_detail", args=[p.pk])} for p in projects]})
-        portfolio = PortfolioProject.objects.filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(tech_stack__icontains=q))[:5]
+        portfolio = PortfolioProject.objects.select_related("project_type_reference").filter(
+            Q(title__icontains=q) | Q(summary__icontains=q) | Q(tech_stack__icontains=q)
+        )[:5]
         groups.append({"title": "Portfolio projects", "url": reverse("dashboard:portfolio_list"), "rows": [
             {"title": p.title, "subtitle": f"{p.get_project_type_display()} · {p.get_stage_display()}",
              "url": reverse("dashboard:portfolio_edit", args=[p.pk])} for p in portfolio]})
@@ -257,7 +260,8 @@ def product_delete(request, pk):
 # --------------------------------------------------------------------------
 @staff_required
 def capstone_project_list(request):
-    projects = CapstoneProject.objects.annotate(request_count=Count("requests"))
+    projects = CapstoneProject.objects.select_related("category_reference").annotate(request_count=Count("requests"))
+    fields = ProjectCategory.choices()
     q = request.GET.get("q", "").strip()[:100]
     status = request.GET.get("status", "")
     field = request.GET.get("field", "")
@@ -270,14 +274,14 @@ def capstone_project_list(request):
         projects = projects.filter(status=status)
     else:
         status = ""
-    if field in CapstoneProject.Field.values:
+    if field in dict(fields):
         projects = projects.filter(field=field)
     else:
         field = ""
     page = _paginate(request, projects.order_by("-created_at", "-pk"))
     return render(request, "dashboard/capstone_project_list.html", {
         "page_obj": page, "projects": page.object_list, "q": q, "status": status, "field": field,
-        "statuses": CapstoneProject.Status.choices, "fields": CapstoneProject.Field.choices,
+        "statuses": CapstoneProject.Status.choices, "fields": fields,
     })
 
 

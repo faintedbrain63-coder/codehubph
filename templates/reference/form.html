@@ -1,0 +1,21 @@
+{% extends "dashboard/base_manage.html" %}
+{% block manage_title %}{% if option.pk %}Edit{% else %}Add{% endif %} {{ kind }} · {% endblock %}
+{% block heading %}{% if option.pk %}Edit{% else %}Add{% endif %} {{ kind }}{% endblock %}
+{% block manage_content %}
+<form method="post" class="needs-validation" novalidate data-dirty-form>
+  {% csrf_token %}
+  {% include "dashboard/_form_summary.html" %}
+  <div class="row">
+    <div class="col-xl-7">
+      <section class="card p-4" aria-label="Option details">
+        {% if option.pk %}<p class="small text-body-secondary mb-3">Code <code class="ms-1">{{ option.code }}</code></p>{% endif %}
+        {% for field in form %}{% include "partials/_field.html" %}{% endfor %}
+      </section>
+    </div>
+  </div>
+  <div class="workspace-save-bar">
+    <a class="btn btn-soft" href="{% url 'dashboard:reference:group' group %}">Cancel</a>
+    <button class="btn btn-primary" type="submit" data-loading-text="Saving…">Save option</button>
+  </div>
+</form>
+{% endblock %}

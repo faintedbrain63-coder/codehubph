@@ -5,7 +5,7 @@ from unittest.mock import patch
 from django.test import Client, SimpleTestCase, override_settings
 from django.urls import reverse
 
-from core.models import SiteSettings
+from core.models import SiteSettings, VisitorCounter
 
 
 @contextmanager
@@ -21,6 +21,7 @@ class AccountFormCsrfTests(SimpleTestCase):
         self.site = patch.object(SiteSettings, "load", return_value=SiteSettings())
         self.site.start()
         self.addCleanup(self.site.stop)
+        self.enterContext(patch.object(VisitorCounter, "current", return_value=0))
         self.client = Client(enforce_csrf_checks=True)
 
     def form_token(self, name):

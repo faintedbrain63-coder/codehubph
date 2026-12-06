@@ -24,7 +24,7 @@ from django.utils.http import urlsafe_base64_encode
 from accounts.models import AuthEmailJob, AuthEmailRateLimit
 from core.network import client_ip
 
-VERIFY_SALT = "accounts.verify-email.v1"
+LEGACY_VERIFY_SALT = "accounts.verify-email.v1"
 logger = logging.getLogger(__name__)
 _dispatch_slots = threading.BoundedSemaphore(16)
 _dispatch_lock = threading.Lock()
@@ -77,15 +77,27 @@ def email_link(path):
     return base + path
 
 
+def _verification_signer(user):
+    # Bind the signature to the account and address without putting either in the signed payload.
+    return signing.TimestampSigner(
+        salt=f"accounts.verify-email.v2:{user.pk}:{user.email_verification_nonce.hex}:{user.email}"
+    )
+
+
 def verification_token(user):
-    return signing.dumps({"email": user.email, "nonce": user.email_verification_nonce.hex}, salt=VERIFY_SALT)
+    return _verification_signer(user).sign("v2")
 
 
 def verification_token_valid(user, token):
     if not user or not user.email_verification_required or user.is_active or user.email_verified_at is not None:
         return False
+    if not isinstance(token, str):
+        return False
     try:
-        data = signing.loads(token, salt=VERIFY_SALT, max_age=settings.EMAIL_VERIFICATION_TIMEOUT)
+        if token.startswith("v2:"):
+            return _verification_signer(user).unsign(token, max_age=settings.EMAIL_VERIFICATION_TIMEOUT) == "v2"
+        # Accept previously issued links until their original expiration.
+        data = signing.loads(token, salt=LEGACY_VERIFY_SALT, max_age=settings.EMAIL_VERIFICATION_TIMEOUT)
     except (signing.BadSignature, ValueError, TypeError):
         return False
     return (isinstance(data, dict) and data.get("email") == user.email

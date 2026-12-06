@@ -1,0 +1,51 @@
+{% extends "dashboard/base_manage.html" %}
+{% block manage_title %}References · {% endblock %}
+{% block heading %}References{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'dashboard:reference:create' group %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add option</a>{% endblock %}
+{% block manage_content %}
+<nav class="nav nav-pills flex-wrap gap-2 mb-3" aria-label="Reference lists">
+  {% for key, label in groups %}
+    <a class="nav-link{% if key == group %} active{% endif %}" href="{% url 'dashboard:reference:group' key %}"{% if key == group %} aria-current="page"{% endif %}>{{ label|capfirst }}</a>
+  {% endfor %}
+</nav>
+<div class="card">
+  {% if options %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Code</th>
+            <th scope="col">Status</th>
+            <th scope="col">Sort order</th>
+            {% if group == 'categories' %}<th scope="col">Custom requests</th>{% endif %}
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for option in options %}
+            <tr>
+              <th scope="row">{{ option.label }}</th>
+              <td><code>{{ option.code }}</code></td>
+              <td>{% if option.is_active %}<span class="tag tag-brand">Active</span>{% else %}<span class="tag">Inactive</span>{% endif %}</td>
+              <td>{{ option.sort_order }}</td>
+              {% if group == 'categories' %}<td>{% if option.is_active and option.show_in_requests %}Shown{% else %}Hidden{% endif %}</td>{% endif %}
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-soft" href="{% url 'dashboard:reference:edit' group option.pk %}" aria-label="Edit {{ option.label }}">Edit</a>
+                {% if not option.is_default %}
+                  <form method="post" action="{% url 'dashboard:reference:delete' group option.pk %}" class="d-inline" data-confirm="Delete “{{ option.label }}”?">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-link text-danger" type="submit" aria-label="Delete {{ option.label }}">Delete</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="p-4 mb-0 text-body-secondary">This list has no options yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

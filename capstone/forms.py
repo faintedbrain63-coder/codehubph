@@ -3,38 +3,61 @@ from django.conf import settings
 from django.utils import timezone
 
 from capstone.models import CapstoneMessage, CapstoneProject, CapstoneRequest
+from reference.forms import set_reference_choices
+from reference.models import ClientType, ProjectCategory
 
-# New project briefs no longer offer these platforms. Existing service listings can still use them.
-RETIRED_PROJECT_TYPES = {CapstoneProject.Field.IOT, CapstoneProject.Field.GAME}
 ACCEPTED_CONCEPT_FILE_TYPES = ".pdf,.doc,.docx,.ppt,.pptx"
 
 
+class CapstoneProjectCategoryForm(forms.ModelForm):
+    field = forms.ChoiceField(
+        label="Category / field",
+        help_text="Kind of system you are offering. Customers see this as a tag and can filter the catalog by it.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        current = self.instance.field
+        choices = ProjectCategory.active_choices(keep=current if self.instance.pk else "")
+        set_reference_choices(self.fields["field"], choices, initial=current)
+
+    class Meta:
+        model = CapstoneProject
+        fields = "__all__"
+
+
 class CapstoneRequestForm(forms.ModelForm):
+    client_type = forms.ChoiceField()
+    project_type = forms.ChoiceField()
+
     def __init__(self, *args, project=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.project = project
         self.fields["request_title"].required = project is None
         self.fields["project_type"].required = project is None
-        self.fields["client_type"].required = False
-        self.fields["client_type"].initial = CapstoneRequest.ClientType.STUDENT
-        retired = set(RETIRED_PROJECT_TYPES)
-        if project is not None:
-            retired.discard(project.field)
+        client_choices = ClientType.active_choices()
+        self.default_client_type = ClientType.default_code if ClientType.default_code in dict(client_choices) else ""
+        self.fields["client_type"].required = not self.default_client_type
+        self.fields["client_type"].initial = self.default_client_type
+        set_reference_choices(self.fields["client_type"], client_choices, initial=self.default_client_type)
+        set_reference_choices(
+            self.fields["project_type"],
+            ProjectCategory.active_choices(for_requests=True, keep=project.field if project else ""),
+            initial=project.field if project else None,
+        )
         self.fields["concept_file"].help_text = (
             "Optional. Attach your concept paper, algorithm or flowchart as a PDF, Word or PowerPoint file "
             f"(up to {settings.MAX_CONCEPT_FILE_MB} MB)."
         )
-        self.fields["project_type"].choices = [
-            choice for choice in self.fields["project_type"].choices if choice[0] not in retired
-        ]
 
     def clean(self):
         data = super().clean()
-        data["client_type"] = data.get("client_type") or CapstoneRequest.ClientType.STUDENT
+        if "client_type" in data:
+            data["client_type"] = data["client_type"] or self.default_client_type
         if self.project:
             data["request_title"] = data.get("request_title") or self.project.title
             data["project_type"] = data.get("project_type") or self.project.field
-        if data["client_type"] == CapstoneRequest.ClientType.STUDENT and not data.get("program"):
+        if data.get("client_type") == CapstoneRequest.ClientType.STUDENT and not data.get("program"):
             self.add_error("program", "Enter your course or program for a student capstone project.")
         return data
 

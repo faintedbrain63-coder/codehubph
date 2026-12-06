@@ -12,6 +12,7 @@ from django.utils.text import slugify
 
 from core.validators import IMAGE_VALIDATORS, UniqueUploadPath
 from core.storage import get_private_storage
+from reference.models import ProjectType as ProjectTypeOption
 
 SITE_SETTINGS_CACHE_KEY = "core.site_settings"
 
@@ -137,7 +138,11 @@ class PortfolioProject(models.Model):
 
     title = models.CharField(max_length=180)
     slug = models.SlugField(max_length=200, unique=True, blank=True)
-    project_type = models.CharField(max_length=20, choices=ProjectType.choices, default=ProjectType.WEB)
+    project_type = models.CharField(max_length=20, default=ProjectType.WEB)
+    project_type_reference = models.ForeignObject(
+        ProjectTypeOption, on_delete=models.DO_NOTHING, from_fields=["project_type"], to_fields=["code"],
+        related_name="+", editable=False, serialize=False,
+    )
     stage = models.CharField(max_length=20, choices=Stage.choices, default=Stage.COMPLETED)
     summary = models.CharField(max_length=240)
     description = models.TextField(blank=True)
@@ -170,6 +175,9 @@ class PortfolioProject(models.Model):
 
     def __str__(self):
         return self.title
+
+    def get_project_type_display(self):
+        return self.project_type_reference.label
 
     def save(self, *args, **kwargs):
         if not self.slug:

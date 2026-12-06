@@ -212,7 +212,7 @@ values in `.env` to send real mail over SMTP.
 
 New signups must verify their email before signing in. Verification and password-reset messages use a
 durable delivery queue; run `python manage.py send_auth_emails --loop` alongside the web server.
-See [account email setup](docs/ACCOUNT_EMAIL.md) for Yahoo SMTP, migrations, worker deployment and recovery.
+See the setup guide for Hostinger SMTP, migrations, worker deployment and recovery. [Account email setup](docs/ACCOUNT_EMAIL.md)
 
 ## Admin catalog and uploads
 

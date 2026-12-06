@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 
 from dashboard import assistant, portfolio, uploads, views
 
@@ -7,6 +7,7 @@ app_name = "dashboard"
 urlpatterns = [
     path("", views.home, name="home"),
     path("search/", views.search, name="search"),
+    path("references/", include("reference.urls")),
     path("portfolio/", portfolio.project_list, name="portfolio_list"),
     path("portfolio/presentation/", portfolio.presentation, name="portfolio_presentation"),
     path("portfolio/new/", portfolio.project_form, name="portfolio_create"),

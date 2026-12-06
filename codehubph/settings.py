@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "orders",
     "payments",
     "dashboard",
+    "reference",
 ]
 
 MIDDLEWARE = [
@@ -214,14 +215,20 @@ CARD_PROVIDER = config("CARD_PROVIDER", default="paypal")  # paypal | paymongo |
 # Email
 # --------------------------------------------------------------------------
 EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
-EMAIL_HOST = config("EMAIL_HOST", default="localhost")
-EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
-EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
-EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
-EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
-EMAIL_USE_SSL = config("EMAIL_USE_SSL", default=False, cast=bool)
+EMAIL_HOST = config("SMTP_HOST", default=config("EMAIL_HOST", default="localhost"))
+EMAIL_HOST_USER = config("SMTP_USER", default=config("EMAIL_HOST_USER", default=""))
+EMAIL_HOST_PASSWORD = config("SMTP_PASSWORD", default=config("EMAIL_HOST_PASSWORD", default=""))
+if config("SMTP_SECURE", default=None) is not None:
+    EMAIL_USE_SSL = config("SMTP_SECURE", cast=bool)
+    EMAIL_USE_TLS = not EMAIL_USE_SSL
+else:
+    EMAIL_USE_SSL = config("EMAIL_USE_SSL", default=False, cast=bool)
+    EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=not EMAIL_USE_SSL, cast=bool)
+EMAIL_PORT = config("SMTP_PORT", default=config("EMAIL_PORT", default=465 if EMAIL_USE_SSL else 587), cast=int)
 EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=15, cast=int)
-DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default=f"{SITE_NAME} <no-reply@localhost>")
+DEFAULT_FROM_EMAIL = config(
+    "MAIL_FROM", default=config("DEFAULT_FROM_EMAIL", default=f"{SITE_NAME} <no-reply@localhost>"),
+)
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 PASSWORD_RESET_TIMEOUT = config("PASSWORD_RESET_TIMEOUT", default=3600, cast=int)
 EMAIL_VERIFICATION_TIMEOUT = config("EMAIL_VERIFICATION_TIMEOUT", default=86400, cast=int)

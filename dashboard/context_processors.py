@@ -10,7 +10,7 @@ from orders.models import Order
 
 def workspace(request):
     match = getattr(request, "resolver_match", None)
-    if not match or match.namespace != "dashboard" or not request.user.is_authenticated or not request.user.is_staff:
+    if not match or "dashboard" not in match.app_names or not request.user.is_authenticated or not request.user.is_staff:
         return {}
     counts = {
         "payments": Payment.objects.filter(status=Payment.Status.AWAITING_VERIFICATION).count(),
@@ -28,6 +28,7 @@ def workspace(request):
                      ("Project requests", "kanban", "capstone_request_list", "capstone/requests/", "requests")]),
         ("Store", [("Customer comments", "chat-square-heart", "testimonial_list", "testimonials/", "reviews"),
                    ("Support inbox", "inbox", "message_list", "messages/", "messages"),
+                   ("References", "list-ul", "reference:list", "references/", ""),
                    ("Settings", "gear", "settings", "settings/", "")]),
     ]
     if not settings.PRODUCT_SALES_ENABLED:
@@ -39,6 +40,7 @@ def workspace(request):
                         ("Customers", "people", "customer_list", "customers/", "")]),
             ("Administration", [("Customer comments", "chat-square-heart", "testimonial_list", "testimonials/", "reviews"),
                                 ("Support inbox", "inbox", "message_list", "messages/", "messages"),
+                                ("References", "list-ul", "reference:list", "references/", ""),
                                 ("Settings", "gear", "settings", "settings/", "")]),
         ]
         if Order.objects.exists():

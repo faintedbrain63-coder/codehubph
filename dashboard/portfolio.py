@@ -8,6 +8,7 @@ from core.models import PortfolioPresentation, PortfolioProject
 from dashboard.decorators import staff_required
 from dashboard.forms import PortfolioPresentationForm, PortfolioProjectForm, PortfolioScreenshotFormSet
 from dashboard.views import _paginate
+from reference.models import ProjectType
 
 
 @staff_required
@@ -24,19 +25,20 @@ def presentation(request):
 
 @staff_required
 def project_list(request):
-    projects = PortfolioProject.objects.select_related("customer").prefetch_related("screenshots")
+    projects = PortfolioProject.objects.select_related("customer", "project_type_reference").prefetch_related("screenshots")
+    project_types = ProjectType.choices()
     q = request.GET.get("q", "").strip()[:100]
     stage, project_type = request.GET.get("stage", ""), request.GET.get("project_type", "")
     if q:
         projects = projects.filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(tech_stack__icontains=q) | Q(customer__email__icontains=q))
     if stage in PortfolioProject.Stage.values:
         projects = projects.filter(stage=stage)
-    if project_type in PortfolioProject.ProjectType.values:
+    if project_type in dict(project_types):
         projects = projects.filter(project_type=project_type)
     page = _paginate(request, projects)
     return render(request, "dashboard/portfolio_list.html", {"projects": page.object_list, "page_obj": page, "q": q,
                   "stage": stage, "project_type": project_type, "stages": PortfolioProject.Stage.choices,
-                  "project_types": PortfolioProject.ProjectType.choices})
+                  "project_types": project_types})
 
 
 @staff_required

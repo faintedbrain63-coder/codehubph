@@ -4,27 +4,28 @@ New public registrations are inactive until the customer confirms ownership of t
 The signup request creates the account, legal acceptance record and delivery job in one transaction.
 It does not sign the customer in. Existing accounts and staff-created accounts keep their current access.
 
-## Yahoo SMTP
+## Hostinger SMTP
 
 Keep these settings in the local, untracked `.env`, never in a template or committed file:
 
 ```dotenv
 EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-EMAIL_HOST=smtp.mail.yahoo.com
-EMAIL_PORT=587
-EMAIL_HOST_USER=your-full-address@yahoo.com
-EMAIL_HOST_PASSWORD=your-yahoo-app-password
-EMAIL_USE_TLS=True
-EMAIL_USE_SSL=False
+SMTP_HOST=smtp.hostinger.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=your-mailbox@example.com
+SMTP_PASSWORD=your-mailbox-password
+MAIL_FROM=your-mailbox@example.com
 EMAIL_TIMEOUT=15
-DEFAULT_FROM_EMAIL=CodehubPh <your-full-address@yahoo.com>
 SITE_URL=https://codehubph.tech
 PASSWORD_RESET_TIMEOUT=3600
 EMAIL_VERIFICATION_TIMEOUT=86400
 ```
 
-The SMTP username must be the full address belonging to the app password. Use that same address as
-the sender. These host and port values follow [Yahoo's server settings](https://help.yahoo.com/kb/SLN28681.html).
+Use the full mailbox address for the SMTP username and sender. Port 465 uses TLS from the start of
+the connection. Setting `SMTP_SECURE=false` selects STARTTLS, which Hostinger offers on port 587.
+[Hostinger email settings](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/)
+
 Set `SITE_URL` to the real public origin, with no path or trailing query. Email links use
 this configuration, never the incoming Host header. HTTPS is required outside DEBUG. Local development
 can use `SITE_URL=http://127.0.0.1:8000`; those links work only on the developer's computer.
@@ -65,8 +66,10 @@ NoNewPrivileges=true
 WantedBy=multi-user.target
 ```
 
-The web server queues requests and never waits for SMTP. **A worker must be running for account emails
-to leave the queue.** To process a batch once, use `python manage.py send_auth_emails --limit 50`.
+The web server queues messages and returns the response without waiting for SMTP. The default
+`background` mode attempts delivery after the transaction commits. Run the worker continuously to
+handle retries and jobs left behind after restarts. Set `AUTH_EMAIL_DELIVERY_MODE=worker` to route
+all delivery through the worker. To process a batch once, use `python manage.py send_auth_emails --limit 50`.
 Jobs live in PostgreSQL, so web process restarts do not lose them. Multiple workers claim jobs using
 row locks with `skip_locked`. Unfinished leases can be reclaimed after five minutes. Failures retry
 with exponential backoff, up to six attempts. Delivery is at least once: a crash immediately after SMTP
@@ -113,6 +116,6 @@ after a day. Jobs older than 24 hours are cancelled before sending.
 .\venv\Scripts\python.exe -E manage.py test accounts core.test_regressions --noinput
 ```
 
-Automated tests use Django's in-memory email backend. They do not contact Yahoo or deliver customer emails.
+Automated tests use Django's in-memory email backend.
 For a live smoke test, use an address you control, run the worker and complete both signup and password reset.
 Never use real customer addresses for test messages.

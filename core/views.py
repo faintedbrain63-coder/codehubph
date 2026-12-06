@@ -14,6 +14,7 @@ from core.network import client_ip
 from core.legal import get_document
 from core.notifications import send_templated_email
 from payments.providers import get_checkout_providers
+from reference.models import ProjectType
 
 
 def _join(labels):
@@ -101,7 +102,10 @@ def _landing_context(request, contact_form=None):
     approved = Testimonial.objects.approved()
     summary = approved.aggregate(average=Avg("rating"), total=Count("id"))
     presentation = PortfolioPresentation.load()
-    portfolio_projects = list(PortfolioProject.objects.filter(is_published=True).prefetch_related("screenshots")[:6])
+    portfolio_projects = list(
+        PortfolioProject.objects.filter(is_published=True).select_related("project_type_reference")
+        .prefetch_related("screenshots")[:6]
+    )
     featured_project = portfolio_projects[0] if portfolio_projects and portfolio_projects[0].is_featured else None
     return {
         "services": SERVICE_CARDS,
@@ -136,16 +140,18 @@ def home(request):
 
 
 def portfolio_list(request):
-    projects = PortfolioProject.objects.filter(is_published=True).prefetch_related("screenshots")
+    published = PortfolioProject.objects.filter(is_published=True)
+    projects = published.select_related("project_type_reference").prefetch_related("screenshots")
+    project_types = ProjectType.active_choices(used_by=published.order_by().values("project_type"))
     project_type, stage = request.GET.get("project_type", ""), request.GET.get("stage", "")
-    if project_type in PortfolioProject.ProjectType.values:
+    if project_type in dict(project_types):
         projects = projects.filter(project_type=project_type)
     if stage in PortfolioProject.Stage.values:
         projects = projects.filter(stage=stage)
     page = Paginator(projects, 12).get_page(request.GET.get("page"))
     return render(request, "core/portfolio_list.html", {"projects": page.object_list, "page_obj": page,
                   "portfolio_presentation": PortfolioPresentation.load(),
-                  "project_type": project_type, "stage": stage, "project_types": PortfolioProject.ProjectType.choices,
+                  "project_type": project_type, "stage": stage, "project_types": project_types,
                   "stages": PortfolioProject.Stage.choices})
 
 

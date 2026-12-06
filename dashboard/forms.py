@@ -8,11 +8,14 @@ from django.forms.formsets import DELETION_FIELD_NAME
 from django.forms.models import BaseInlineFormSet
 from urllib.parse import urlsplit
 
+from capstone.forms import CapstoneProjectCategoryForm
 from capstone.models import CapstoneMessage, CapstoneProject, CapstoneRequest
 from catalog.models import Product, ProductImage
 from core.models import PortfolioPresentation, PortfolioProject, PortfolioScreenshot, SiteSettings, Testimonial
 from django.utils import timezone
 from core.chunked_uploads import ChunkedFileInput, ChunkedUploadFormMixin
+from reference.forms import set_reference_choices
+from reference.models import ProjectType
 
 
 def configure_upload_fields(form, private_fields):
@@ -52,7 +55,7 @@ ProductImageFormSet = inlineformset_factory(
 )
 
 
-class CapstoneProjectForm(ChunkedUploadFormMixin, forms.ModelForm):
+class CapstoneProjectForm(ChunkedUploadFormMixin, CapstoneProjectCategoryForm):
     chunked_fields = ("source_code", "documentation")
 
     def __init__(self, *args, **kwargs):
@@ -94,7 +97,6 @@ class CapstoneProjectForm(ChunkedUploadFormMixin, forms.ModelForm):
         help_texts = {
             "title": "Public name of this service. It appears as the page title and in search results.",
             "slug": "Web address for this service. Leave blank to create it from the title. Use lowercase words separated by hyphens if you set it yourself.",
-            "field": "Kind of system you are offering. Customers see this as a tag and can filter the catalog by it.",
             "short_description": "One sentence under the title and on the service card. Keep it within 220 characters.",
             "description": "Longer explanation under “About this system.” Describe who uses it and what the system does.",
             "features": "One feature or module per line. Each line becomes a checklist item on the public page.",
@@ -182,6 +184,8 @@ class PortfolioPresentationForm(forms.ModelForm):
 
 
 class PortfolioProjectForm(forms.ModelForm):
+    project_type = forms.ChoiceField()
+
     class Meta:
         model = PortfolioProject
         fields = ("title", "slug", "project_type", "stage", "summary", "description", "industry", "contribution",
@@ -198,6 +202,9 @@ class PortfolioProjectForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        current = self.instance.project_type
+        choices = ProjectType.active_choices(keep=current if self.instance.pk else "")
+        set_reference_choices(self.fields["project_type"], choices, initial=current)
         self.fields["customer"].queryset = get_user_model().objects.filter(is_staff=False).order_by("email")
         self.fields["request"].queryset = CapstoneRequest.objects.filter(customer__is_staff=False).select_related("customer", "project")
         self.fields["request"].label_from_instance = lambda item: f"{item.reference} — {item.title} ({item.customer.email})"

@@ -12,15 +12,18 @@ from capstone.models import CapstoneProject, CapstoneRequest
 from core.downloads import serve_private_file
 from core.notifications import notify_admin_capstone, notify_capstone_status
 from payments.models import Payment
+from reference.models import ProjectCategory
 
 
 def service_list(request):
-    projects = CapstoneProject.objects.published()
+    published = CapstoneProject.objects.published()
+    projects = published.select_related("category_reference")
+    fields = ProjectCategory.active_choices(used_by=published.order_by().values("field"))
     q = request.GET.get("q", "").strip()[:100]
     if q:
         projects = projects.filter(Q(title__icontains=q) | Q(short_description__icontains=q) | Q(tech_stack__icontains=q))
     field = request.GET.get("field", "")
-    if field in CapstoneProject.Field.values:
+    if field in dict(fields):
         projects = projects.filter(field=field)
     else:
         field = ""
@@ -28,7 +31,7 @@ def service_list(request):
     return render(
         request,
         "capstone/service_list.html",
-        {"page_obj": page, "projects": page.object_list, "field": field, "fields": CapstoneProject.Field.choices, "q": q},
+        {"page_obj": page, "projects": page.object_list, "field": field, "fields": fields, "q": q},
     )
 
 
@@ -44,12 +47,13 @@ def request_create(request, slug=None):
     initial = {"school_name": request.user.school}
     if project:
         initial.update(request_title=project.title, project_type=project.field)
-    for key, values in (("client_type", CapstoneRequest.ClientType.values), ("project_type", CapstoneProject.Field.values)):
-        if request.GET.get(key) in values:
-            initial[key] = request.GET[key]
     form = CapstoneRequestForm(
         request.POST if request.method == "POST" else None, request.FILES or None, initial=initial, project=project,
     )
+    for key in ("client_type", "project_type"):
+        value = request.GET.get(key)
+        if value and value in dict(form.fields[key].choices):
+            form.initial[key] = value
     if request.method == "POST" and form.is_valid():
         req = form.save(commit=False)
         req.customer = request.user

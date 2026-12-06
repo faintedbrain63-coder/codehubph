@@ -1,12 +1,15 @@
 from django.contrib import admin
 
+from capstone.forms import CapstoneProjectCategoryForm
 from capstone.models import CapstoneMessage, CapstoneProject, CapstoneRequest
 from core.admin import WorkflowRecordAdmin
 
 
 @admin.register(CapstoneProject)
 class CapstoneProjectAdmin(admin.ModelAdmin):
-    list_display = ("title", "field", "suggested_price", "status", "created_at")
+    form = CapstoneProjectCategoryForm
+    list_display = ("title", "category_reference", "suggested_price", "status", "created_at")
+    list_select_related = ("category_reference",)
     list_filter = ("status", "field")
     search_fields = ("title", "short_description", "tech_stack")
     prepopulated_fields = {"slug": ("title",)}
