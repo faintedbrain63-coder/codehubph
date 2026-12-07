@@ -37,17 +37,28 @@ class ReferenceTests(BaseTestCase):
         group = "project-types"
         create = self.url("create", group)
         listing = self.url("group", group)
-        data = {"label": "Cloud Platform", "code": "cloud", "sort_order": 1, "is_active": "on"}
+        data = {"label": "Cloud Platform", "sort_order": 1, "is_active": "on"}
+        self.assertNotContains(self.client.get(create), 'name="code"')
         self.assertRedirects(self.client.post(create, data), listing)
-        self.assertContains(self.client.post(create, data), "already exists")
-        option = ProjectType.objects.get(code="cloud")
+        option = ProjectType.objects.get(code="cloud-platform")
         self.assertRedirects(self.client.post(self.url("edit", group, option.pk), {
             **data, "label": "Cloud systems", "code": "new-code",
         }), listing)
-        self.assertEqual(ProjectType.objects.first().label, "Cloud systems")
+        option.refresh_from_db()
+        self.assertEqual((option.label, option.code), ("Cloud systems", "cloud-platform"))
         self.assertContains(self.client.get(listing), "Cloud systems")
         self.assertRedirects(self.client.post(self.url("delete", group, option.pk)), listing)
-        self.assertFalse(ProjectType.objects.filter(code="cloud").exists())
+        self.assertFalse(ProjectType.objects.filter(pk=option.pk).exists())
+
+    def test_generated_project_type_codes_handle_long_names_and_collisions(self):
+        group = "project-types"
+        data = {"label": "Web and Mobile Application", "sort_order": 40, "is_active": "on"}
+        create = self.url("create", group)
+        listing = self.url("group", group)
+        self.assertRedirects(self.client.post(create, data), listing)
+        self.assertRedirects(self.client.post(create, {**data, "code": "ignored"}), listing)
+        codes = set(ProjectType.objects.filter(label=data["label"]).values_list("code", flat=True))
+        self.assertEqual(codes, {"web-and-mobile-appli", "web-and-mobile-app-2"})
 
     def test_inactive_portfolio_type_is_available_on_its_existing_project(self):
         option = ProjectType.objects.create(code="cloud", label="Cloud systems", is_active=False)

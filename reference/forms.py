@@ -1,6 +1,6 @@
 from django import forms
 
-from reference.models import ReferenceOption
+from reference.models import ProjectType, ReferenceOption
 
 
 class ReferenceOptionForm(forms.ModelForm):
@@ -10,7 +10,7 @@ class ReferenceOptionForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.instance.pk:
+        if self.instance.pk or isinstance(self.instance, ProjectType):
             self.fields.pop("code")
 
 

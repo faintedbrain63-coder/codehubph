@@ -48,11 +48,17 @@ def option_form(request, group, pk=None):
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
-                form.save()
+                if model is ProjectType and pk is None:
+                    option = ProjectType.create_with_generated_code(**form.cleaned_data)
+                else:
+                    option = form.save()
         except IntegrityError as error:
             if getattr(error.__cause__, "sqlstate", None) != "23505" or pk is not None:
                 raise
-            form.add_error("code", "This code is already in use in this list.")
+            if "code" in form.fields:
+                form.add_error("code", "This code is already in use in this list.")
+            else:
+                form.add_error(None, "Could not save the project type. Please try again.")
         else:
             messages.success(request, f"“{option.label}” was saved.")
             return redirect("dashboard:reference:group", group=group)

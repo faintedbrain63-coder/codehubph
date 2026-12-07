@@ -1,6 +1,7 @@
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
+from django.utils.text import slugify
 
 
 class ReferenceOption(models.Model):
@@ -46,6 +47,21 @@ class ReferenceOption(models.Model):
 
 class ProjectType(ReferenceOption):
     default_code = "web"
+
+    @classmethod
+    def create_with_generated_code(cls, *, label, sort_order, is_active):
+        max_length = cls._meta.get_field("code").max_length
+        base = slugify(label)[:max_length].rstrip("-_") or "project-type"
+        code, number = base, 1
+        while True:
+            option, created = cls.objects.get_or_create(
+                code=code, defaults={"label": label, "sort_order": sort_order, "is_active": is_active},
+            )
+            if created:
+                return option
+            number += 1
+            suffix = f"-{number}"
+            code = base[:max_length - len(suffix)].rstrip("-_") + suffix
 
 
 class ProjectCategory(ReferenceOption):
